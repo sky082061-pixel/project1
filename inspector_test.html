@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inspector Testing Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #020617;
+            --bg-card: rgba(15, 23, 42, 0.7);
+            --primary: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.4);
+            --accent: #8b5cf6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(59, 130, 246, 0.1) 0%, transparent 40%);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Views */
+        .view { display: none; animation: fadeIn 0.4s ease-out; }
+        .view.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Glass Card */
+        .glass-panel {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+
+        /* Login View */
+        .login-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn-role {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 1.2rem;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-role:hover {
+            background: rgba(59, 130, 246, 0.15);
+            border-color: var(--primary);
+            box-shadow: 0 0 20px var(--primary-glow);
+            transform: translateY(-2px);
+        }
+
+        .btn-admin { border-color: var(--accent); color: #c084fc; }
+
+        /* Test View */
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+
+        .progress-container {
+            flex: 1;
+            margin: 0 2rem;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .slots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .slot-card {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1rem;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        .slot-card.completed { border-color: var(--success); background: rgba(16, 185, 129, 0.05); }
+
+        .slot-header {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        .img-upload {
+            width: 100%;
+            height: 80px;
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .img-upload input {
+            position: absolute; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+        }
+
+        .img-upload.has-file { border: 1px solid var(--primary); color: var(--primary); }
+        .img-upload.dragover { border: 1px solid var(--primary); background: rgba(59, 130, 246, 0.1); }
+
+        .decision-btns {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-decide {
+            flex: 1;
+            padding: 0.5rem;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-decide.selected-ok { background: var(--success); border-color: var(--success); color: #000; }
+        .btn-decide.selected-ng { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+        .btn-submit {
+            display: block;
+            width: 100%;
+            padding: 1.2rem;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 2rem;
+            opacity: 0.5;
+            pointer-events: none;
+            transition: all 0.3s;
+        }
+        
+        .btn-submit.ready {
+            opacity: 1;
+            pointer-events: auto;
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.4);
+        }
+
+        /* Admin Dashboard */
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .admin-table th, .admin-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .admin-table th { color: var(--text-muted); font-weight: 500; }
+
+        .status-badge {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .status-done { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .status-ing { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .status-none { background: rgba(255, 255, 255, 0.05); color: var(--text-muted); }
+
+        .score-highlight {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #c084fc;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Inspector Evaluation Platform</h1>
+            <p id="subtitle" style="color: var(--text-muted);">품질 검사자 역량 평가 시스템</p>
+        </header>
+
+        <!-- 1. LOGIN VIEW -->
+        <div id="view-login" class="view active glass-panel">
+            <h2 style="margin-bottom: 1rem; text-align: center;">본인의 이름을 입력하세요</h2>
+            
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: 2rem;">
+                <input type="text" id="inspector-name-input" placeholder="이름을 입력하세요" 
+                       style="padding: 1rem; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); color: white; font-size: 1.1rem; width: 100%; max-width: 300px; text-align: center; outline: none; transition: all 0.3s;"
+                       onfocus="this.style.borderColor='var(--primary)'; this.style.boxShadow='0 0 15px var(--primary-glow)'"
+                       onblur="this.style.borderColor='var(--border)'; this.style.boxShadow='none'"
+                       onkeypress="if(event.key === 'Enter') handleLoginSubmit()">
+                <button class="btn-role" onclick="handleLoginSubmit()" style="width: 100%; max-width: 300px; background: linear-gradient(90deg, var(--primary), var(--accent)); color: white; border: none;">
+                    로그인 및 평가 시작
+                </button>
+            </div>
+            
+            <hr style="border: 0; height: 1px; background: var(--border); margin: 3rem 0 2rem 0;">
+            
+            <div style="text-align: center;">
+                <button class="btn-role btn-admin" onclick="login('admin')" style="width: 200px;">
+                    👑 관리자 대시보드
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. TEST VIEW -->
+        <div id="view-test" class="view glass-panel">
+            <div class="test-header">
+                <div>
+                    <h2 id="current-inspector-name">김무석 검사자</h2>
+                    <p style="font-size:0.9rem; color:var(--text-muted);">총 10개의 샘플 이미지와 판정을 입력하세요.</p>
+                </div>
+                <div class="progress-container">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.85rem;">
+                        <span>진행률</span>
+                        <strong id="progress-text">0 / 10</strong>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-bar-fill"></div>
+                    </div>
+                </div>
+                <button onclick="logout()" style="background:transparent; border:1px solid var(--border); color:white; padding:0.5rem 1rem; border-radius:8px; cursor:pointer;">나가기</button>
+            </div>
+
+            <div class="slots-grid" id="slots-container">
+                <!-- 30 slots generated here -->
+            </div>
+
+            <button class="btn-submit" id="btn-submit-test" onclick="submitTest()">10개 평가 완료 및 채점하기</button>
+        </div>
+
+        <!-- 3. RESULT VIEW -->
+        <div id="view-result" class="view glass-panel" style="text-align: center; padding: 4rem 2rem;">
+            <h2 style="font-size: 2rem; margin-bottom: 1rem;">평가가 완료되었습니다!</h2>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">수고하셨습니다. 정답지와의 일치율(점수)은 다음과 같습니다.</p>
+            
+            <div style="width: 200px; height: 200px; border-radius: 50%; border: 8px solid var(--primary); display: flex; align-items: center; justify-content: center; margin: 0 auto 2rem auto; box-shadow: 0 0 30px var(--primary-glow);">
+                <span id="final-score" style="font-size: 3.5rem; font-weight: 800; color: white;">90<span style="font-size:1.5rem">%</span></span>
+            </div>
+            
+            <button class="btn-role" onclick="logout()" style="width: 200px;">처음으로 돌아가기</button>
+        </div>
+
+        <!-- 4. ADMIN VIEW -->
+        <div id="view-admin" class="view glass-panel">
+            <div class="test-header">
+                <h2>👑 관리자 대시보드</h2>
+                <div style="display:flex; gap:1rem;">
+                    <button onclick="changePassword()" style="background:rgba(255,255,255,0.1); border:1px solid var(--border); color:white; padding:0.5rem 1rem; border-radius:8px; cursor:pointer;">비밀번호 변경</button>
+                    <button onclick="logout()" style="background:transparent; border:1px solid var(--border); color:white; padding:0.5rem 1rem; border-radius:8px; cursor:pointer;">나가기</button>
+                </div>
+            </div>
+            
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">각 검사자별 10개 샘플 입력 현황 및 점수를 모니터링합니다.</p>
+            
+            <div class="slots-grid" style="margin-bottom: 2rem;" id="admin-stats-container">
+                <!-- Stats injected here -->
+            </div>
+            
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>검사자 이름</th>
+                        <th>진행 상태</th>
+                        <th>입력 개수</th>
+                        <th>최종 점수 (정답률)</th>
+                        <th>상세 보기</th>
+                        <th>초기화</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-tbody">
+                    <!-- Admin rows generated here -->
+                </tbody>
+            </table>
+            
+            <hr style="border: 0; height: 1px; background: var(--border); margin: 3rem 0 2rem 0;">
+            
+            <h3 style="margin-bottom: 1.5rem;">📝 정답지(Ground Truth) 설정</h3>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">검사자에게 제공할 10개의 샘플 이미지와 정답(OK/NG)을 직접 등록하세요. (등록된 이미지는 검사자의 테스트 화면에 자동 노출됩니다.)</p>
+            <div class="slots-grid" id="admin-gt-container">
+                <!-- Admin Ground Truth slots generated here -->
+            </div>
+        </div>
+
+        <!-- Admin Details Modal -->
+        <div id="modal-details" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; align-items:center; justify-content:center;">
+            <div class="glass-panel" style="width: 90%; max-width: 800px; max-height: 90vh; overflow-y: auto;">
+                <div class="test-header">
+                    <h2 id="modal-title">상세 보기</h2>
+                    <button onclick="document.getElementById('modal-details').style.display='none'" style="background:transparent; border:1px solid var(--border); color:white; padding:0.5rem 1rem; border-radius:8px; cursor:pointer;">닫기</button>
+                </div>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>샘플 번호</th>
+                            <th>정답 (GT)</th>
+                            <th>제출 답안</th>
+                            <th>결과</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modal-tbody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const TOTAL_SAMPLES = 10;
+        
+        let currentUser = null;
+        
+        // Initialize Ground Truth randomly if not exists or if it's the old format
+        let groundTruth = JSON.parse(localStorage.getItem('eval_ground_truth'));
+        if (!groundTruth || typeof groundTruth[1] === 'string') {
+            groundTruth = {};
+            for(let i=1; i<=TOTAL_SAMPLES; i++) {
+                groundTruth[i] = { answer: Math.random() > 0.5 ? 'OK' : 'NG' };
+            }
+            localStorage.setItem('eval_ground_truth', JSON.stringify(groundTruth));
+        }
+
+        // --- View Navigation ---
+        function switchView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+        }
+
+        // --- Init App ---
+        function initApp() {
+            // Focus on input field when app starts
+            setTimeout(() => {
+                const input = document.getElementById('inspector-name-input');
+                if(input) input.focus();
+            }, 100);
+        }
+
+        function handleLoginSubmit() {
+            const nameInput = document.getElementById('inspector-name-input');
+            const name = nameInput.value.trim();
+            if (!name) {
+                alert('이름을 입력해주세요.');
+                nameInput.focus();
+                return;
+            }
+            // Clear input for next time
+            nameInput.value = '';
+            login(name);
+        }
+
+        // --- Auth ---
+        function login(user) {
+            if (user === 'admin') {
+                const currentPwd = localStorage.getItem('eval_admin_pwd') || 'admin';
+                const pwd = prompt("관리자 비밀번호를 입력하세요.");
+                if (pwd === currentPwd) {
+                    currentUser = user;
+                    renderAdminDashboard();
+                    switchView('view-admin');
+                } else if (pwd !== null) {
+                    alert("비밀번호가 일치하지 않습니다.");
+                }
+            } else {
+                currentUser = user;
+                document.getElementById('current-inspector-name').innerText = `${user} 검사자`;
+                renderTestGrid();
+                updateProgress();
+                switchView('view-test');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            switchView('view-login');
+        }
+
+        // --- Test Logic (Inspector) ---
+        function getInspectorData(name) {
+            return JSON.parse(localStorage.getItem(`eval_data_${name}`)) || {};
+        }
+
+        function saveInspectorData(name, data) {
+            localStorage.setItem(`eval_data_${name}`, JSON.stringify(data));
+        }
+
+        function renderTestGrid() {
+            const container = document.getElementById('slots-container');
+            container.innerHTML = '';
+            const data = getInspectorData(currentUser);
+
+            // Check if already submitted
+            if (data.submitted) {
+                showResult(data.score);
+                return;
+            }
+
+            for (let i = 1; i <= TOTAL_SAMPLES; i++) {
+                const ans = data[i] ? data[i].answer : null;
+                const fileSet = data[i] && data[i].hasFile;
+                
+                const slot = document.createElement('div');
+                slot.className = `slot-card ${ans ? 'completed' : ''}`;
+                
+                const gtImage = groundTruth[i] && groundTruth[i].image;
+                const imgHtml = gtImage 
+                    ? `<div style="width:100%; height:120px; background-image:url('${gtImage}'); background-size:contain; background-repeat:no-repeat; background-position:center; border-radius:8px; margin-bottom:1rem; border:1px solid var(--border); background-color:rgba(0,0,0,0.5);"></div>`
+                    : `<div class="img-upload ${fileSet ? 'has-file' : ''}" 
+                         onclick="this.querySelector('input').click()"
+                         ondragover="event.preventDefault(); this.classList.add('dragover');"
+                         ondragleave="this.classList.remove('dragover');"
+                         ondrop="handleDrop(event, ${i}, this)">
+                        ${fileSet ? '이미지 첨부됨' : '📷 드래그 또는 클릭'}
+                        <input type="file" accept="image/*" onchange="handleFileUpload(${i}, this)">
+                    </div>`;
+
+                slot.innerHTML = `
+                    <div class="slot-header">Sample #${i}</div>
+                    ${imgHtml}
+                    <div class="decision-btns">
+                        <button class="btn-decide ${ans === 'OK' ? 'selected-ok' : ''}" onclick="setDecision(${i}, 'OK', this)">OK</button>
+                        <button class="btn-decide ${ans === 'NG' ? 'selected-ng' : ''}" onclick="setDecision(${i}, 'NG', this)">NG</button>
+                    </div>
+                `;
+                container.appendChild(slot);
+            }
+        }
+
+        window.handleDrop = function(event, id, element) {
+            event.preventDefault();
+            element.classList.remove('dragover');
+            
+            const files = event.dataTransfer.files;
+            if (files && files.length > 0) {
+                const data = getInspectorData(currentUser);
+                if (!data[id]) data[id] = {};
+                data[id].hasFile = true;
+                saveInspectorData(currentUser, data);
+                
+                element.classList.add('has-file');
+                element.childNodes[0].nodeValue = "이미지 첨부됨";
+            }
+        }
+
+        window.handleFileUpload = function(id, input) {
+            if (input.files.length > 0) {
+                const data = getInspectorData(currentUser);
+                if (!data[id]) data[id] = {};
+                data[id].hasFile = true; // Store flag instead of base64 to save storage quota
+                saveInspectorData(currentUser, data);
+                
+                const uploadDiv = input.parentElement;
+                uploadDiv.classList.add('has-file');
+                // Replace text node safely
+                uploadDiv.childNodes[0].nodeValue = "이미지 첨부됨";
+            }
+        }
+
+        window.setDecision = function(id, answer, btn) {
+            // Update UI
+            const btns = btn.parentElement.querySelectorAll('.btn-decide');
+            btns.forEach(b => {
+                b.classList.remove('selected-ok', 'selected-ng');
+            });
+            btn.classList.add(answer === 'OK' ? 'selected-ok' : 'selected-ng');
+            btn.parentElement.parentElement.classList.add('completed');
+
+            // Save Data
+            const data = getInspectorData(currentUser);
+            if (!data[id]) data[id] = {};
+            data[id].answer = answer;
+            saveInspectorData(currentUser, data);
+
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const data = getInspectorData(currentUser);
+            let count = 0;
+            for(let i=1; i<=TOTAL_SAMPLES; i++) {
+                if (data[i] && data[i].answer) count++;
+            }
+            
+            document.getElementById('progress-text').innerText = `${count} / ${TOTAL_SAMPLES}`;
+            document.getElementById('progress-bar-fill').style.width = `${(count / TOTAL_SAMPLES) * 100}%`;
+
+            const submitBtn = document.getElementById('btn-submit-test');
+            if (count === TOTAL_SAMPLES) {
+                submitBtn.classList.add('ready');
+                submitBtn.innerText = "10개 평가 완료 및 채점하기";
+            } else {
+                submitBtn.classList.remove('ready');
+                submitBtn.innerText = "모든 항목을 판정해주세요";
+            }
+        }
+
+        window.submitTest = function() {
+            const data = getInspectorData(currentUser);
+            let correctCount = 0;
+            
+            // Calculate Score
+            for(let i=1; i<=TOTAL_SAMPLES; i++) {
+                if (data[i].answer === groundTruth[i].answer) {
+                    correctCount++;
+                }
+            }
+            
+            const score = Math.round((correctCount / TOTAL_SAMPLES) * 100);
+            
+            // Save completion state
+            data.submitted = true;
+            data.score = score;
+            saveInspectorData(currentUser, data);
+
+            showResult(score);
+        }
+
+        function showResult(score) {
+            document.getElementById('final-score').innerHTML = `${score}<span style="font-size:1.5rem">%</span>`;
+            switchView('view-result');
+        }
+
+        // --- Admin Logic ---
+        function renderAdminDashboard() {
+            const tbody = document.getElementById('admin-tbody');
+            tbody.innerHTML = '';
+
+            // Get all unique inspector names from localStorage
+            const allInspectors = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith('eval_data_')) {
+                    allInspectors.push(key.replace('eval_data_', ''));
+                }
+            }
+
+            let totalParticipants = allInspectors.length;
+            let completedParticipants = 0;
+            let sumScore = 0;
+            let errorCounts = {};
+
+            if (allInspectors.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem;">아직 평가에 참여한 검사자가 없습니다.</td>`;
+                tbody.appendChild(tr);
+                document.getElementById('admin-stats-container').innerHTML = '';
+            } else {
+                allInspectors.forEach(name => {
+                    const data = getInspectorData(name);
+                    
+                    let count = 0;
+                    for(let i=1; i<=TOTAL_SAMPLES; i++) {
+                        if (data[i] && data[i].answer) {
+                            count++;
+                            if (data.submitted) {
+                                const gt = groundTruth[i] ? groundTruth[i].answer : null;
+                                if (gt && data[i].answer !== gt) {
+                                    errorCounts[i] = (errorCounts[i] || 0) + 1;
+                                }
+                            }
+                        }
+                    }
+
+                    let statusHtml = '';
+                    let scoreHtml = '-';
+
+                    if (data.submitted) {
+                        statusHtml = `<span class="status-badge status-done">평가 완료</span>`;
+                        scoreHtml = `<span class="score-highlight">${data.score}%</span>`;
+                        completedParticipants++;
+                        sumScore += data.score;
+                    } else if (count > 0) {
+                        statusHtml = `<span class="status-badge status-ing">진행 중</span>`;
+                    } else {
+                        statusHtml = `<span class="status-badge status-none">대기 중</span>`;
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-weight:600; color:white;">👤 ${name}</td>
+                        <td>${statusHtml}</td>
+                        <td>${count} / 10</td>
+                        <td>${scoreHtml}</td>
+                        <td>
+                            <button onclick="viewDetails('${name}')" style="background:transparent; border:1px solid var(--primary); color:var(--primary); padding:0.3rem 0.6rem; border-radius:6px; cursor:pointer;">상세보기</button>
+                        </td>
+                        <td>
+                            <button onclick="resetInspector('${name}')" style="background:transparent; border:1px solid var(--danger); color:var(--danger); padding:0.3rem 0.6rem; border-radius:6px; cursor:pointer;">데이터 초기화</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                // Stats rendering
+                let avgScore = completedParticipants > 0 ? Math.round(sumScore / completedParticipants) : 0;
+                let worstSample = '-';
+                let maxErrors = 0;
+                for (let id in errorCounts) {
+                    if (errorCounts[id] > maxErrors) {
+                        maxErrors = errorCounts[id];
+                        worstSample = `샘플 #${id} (${maxErrors}명 오답)`;
+                    }
+                }
+
+                document.getElementById('admin-stats-container').innerHTML = `
+                    <div class="stat-card" style="background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem;">
+                        <div style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.5rem;">참여 / 완료 현황</div>
+                        <div style="font-size:1.8rem; font-weight:700; color:var(--primary);">${completedParticipants} <span style="font-size:1rem; color:var(--text-main);">/ ${totalParticipants}명</span></div>
+                    </div>
+                    <div class="stat-card" style="background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem;">
+                        <div style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.5rem;">평균 정답률 (완료자 기준)</div>
+                        <div style="font-size:1.8rem; font-weight:700; color:var(--success);">${avgScore}%</div>
+                    </div>
+                    <div class="stat-card" style="background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem;">
+                        <div style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.5rem;">가장 많이 틀린 샘플</div>
+                        <div style="font-size:1.5rem; font-weight:700; color:var(--danger);">${worstSample}</div>
+                    </div>
+                `;
+            }
+            
+            renderAdminGroundTruth();
+        }
+
+        window.changePassword = function() {
+            const current = localStorage.getItem('eval_admin_pwd') || 'admin';
+            const oldPwd = prompt("현재 비밀번호를 입력하세요:");
+            if (oldPwd === current) {
+                const newPwd = prompt("새로운 비밀번호를 입력하세요:");
+                if (newPwd) {
+                    localStorage.setItem('eval_admin_pwd', newPwd);
+                    alert("비밀번호가 변경되었습니다.");
+                }
+            } else if (oldPwd !== null) {
+                alert("비밀번호가 일치하지 않습니다.");
+            }
+        }
+
+        window.viewDetails = function(name) {
+            const data = getInspectorData(name);
+            document.getElementById('modal-title').innerText = `👤 ${name} 검사자 답안 상세`;
+            
+            const tbody = document.getElementById('modal-tbody');
+            tbody.innerHTML = '';
+            
+            for (let i = 1; i <= TOTAL_SAMPLES; i++) {
+                const gt = groundTruth[i] ? groundTruth[i].answer : '미설정';
+                const ans = data[i] ? data[i].answer : '미입력';
+                
+                let resultHtml = '-';
+                if (ans !== '미입력' && gt !== '미설정') {
+                    if (ans === gt) {
+                        resultHtml = '<span style="color:var(--success); font-weight:bold;">정답</span>';
+                    } else {
+                        resultHtml = '<span style="color:var(--danger); font-weight:bold;">오답</span>';
+                    }
+                }
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>#${i}</td>
+                    <td>${gt}</td>
+                    <td>${ans}</td>
+                    <td>${resultHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+            
+            document.getElementById('modal-details').style.display = 'flex';
+        }
+
+        function renderAdminGroundTruth() {
+            const container = document.getElementById('admin-gt-container');
+            container.innerHTML = '';
+            for (let i = 1; i <= TOTAL_SAMPLES; i++) {
+                const ans = groundTruth[i] ? groundTruth[i].answer : null;
+                const hasImg = groundTruth[i] && groundTruth[i].image;
+                
+                const slot = document.createElement('div');
+                slot.className = `slot-card ${ans ? 'completed' : ''}`;
+                
+                slot.innerHTML = `
+                    <div class="slot-header">GT #${i}</div>
+                    <div class="img-upload ${hasImg ? 'has-file' : ''}" 
+                         onclick="this.querySelector('input').click()"
+                         ondragover="event.preventDefault(); this.classList.add('dragover');"
+                         ondragleave="this.classList.remove('dragover');"
+                         ondrop="handleAdminDrop(event, ${i}, this)">
+                        ${hasImg ? '🖼️ 첨부 완료' : '📷 이미지 업로드'}
+                        <input type="file" accept="image/*" onchange="handleAdminFileUpload(${i}, this)">
+                    </div>
+                    <div class="decision-btns">
+                        <button class="btn-decide ${ans === 'OK' ? 'selected-ok' : ''}" onclick="setAdminDecision(${i}, 'OK', this)">OK</button>
+                        <button class="btn-decide ${ans === 'NG' ? 'selected-ng' : ''}" onclick="setAdminDecision(${i}, 'NG', this)">NG</button>
+                    </div>
+                `;
+                container.appendChild(slot);
+            }
+        }
+
+        window.setAdminDecision = function(id, answer, btn) {
+            const btns = btn.parentElement.querySelectorAll('.btn-decide');
+            btns.forEach(b => b.classList.remove('selected-ok', 'selected-ng'));
+            btn.classList.add(answer === 'OK' ? 'selected-ok' : 'selected-ng');
+            btn.parentElement.parentElement.classList.add('completed');
+            
+            groundTruth[id] = groundTruth[id] || {};
+            groundTruth[id].answer = answer;
+            localStorage.setItem('eval_ground_truth', JSON.stringify(groundTruth));
+        }
+
+        window.handleAdminDrop = function(event, id, element) {
+            event.preventDefault();
+            element.classList.remove('dragover');
+            
+            const files = event.dataTransfer.files;
+            if (files && files.length > 0) {
+                processAdminFile(id, files[0], element);
+            }
+        }
+
+        window.handleAdminFileUpload = function(id, input) {
+            if (input.files && input.files.length > 0) {
+                processAdminFile(id, input.files[0], input.parentElement);
+            }
+        }
+
+        function processAdminFile(id, file, element) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                groundTruth[id] = groundTruth[id] || {};
+                groundTruth[id].image = e.target.result;
+                localStorage.setItem('eval_ground_truth', JSON.stringify(groundTruth));
+                
+                element.classList.add('has-file');
+                element.childNodes[0].nodeValue = "🖼️ 첨부 완료";
+            }
+            reader.readAsDataURL(file);
+        }
+
+        window.resetInspector = function(name) {
+            if(confirm(`${name} 검사자의 모든 입력 데이터를 초기화하시겠습니까?`)) {
+                localStorage.removeItem(`eval_data_${name}`);
+                renderAdminDashboard();
+            }
+        }
+
+        // Bootstrap
+        initApp();
+    </script>
+</body>
+</html>
